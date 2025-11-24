@@ -42,15 +42,34 @@ namespace Web.Pages
         {
             if (Upload != null && Upload.Length > 0)
             {
-                var imagesUrl = _options.ApiUrl;
+            const long maxBytes = 10 * 1024 * 1024; // 10 MB
+            if (Upload.Length > maxBytes)
+            {
+                ModelState.AddModelError("Upload", "ไม่ได้นะ ต้อง up;load file น้อกย่า 10mb");
+                return Page();
+            }
+            var ext = System.IO.Path.GetExtension(Upload.FileName)?.ToLowerInvariant();
+            var allowed = new[] { ".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp" };
 
-                using (var image = new StreamContent(Upload.OpenReadStream()))
-                {
-                    image.Headers.ContentType = new MediaTypeHeaderValue(Upload.ContentType);
-                    var response = await _httpClient.PostAsync(imagesUrl, image);
-                }
+            if (string.IsNullOrEmpty(ext) || !allowed.Contains(ext))
+            {
+                ModelState.AddModelError("Upload", "ไฟล์ต้องเป็นรูปภาพเท่านั้น");
+                return Page();
+            }
+
+            var imagesUrl = _options.ApiUrl;
+
+            using (var image = new StreamContent(Upload.OpenReadStream()))
+            {
+                if (!string.IsNullOrEmpty(Upload.ContentType))
+                image.Headers.ContentType = new MediaTypeHeaderValue(Upload.ContentType);
+
+                var response = await _httpClient.PostAsync(imagesUrl, image);
+            }
             }
             return RedirectToPage("/Index");
         }
+
+
     }
 }
